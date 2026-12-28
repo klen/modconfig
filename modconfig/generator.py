@@ -118,12 +118,13 @@ def generate_config(
 
     hints = get_type_hints(mod)
     fields: dict[str, str] = {}
-    imports: set[str] = set()
+    imports: set[str] = {
+        "from typing import Any",
+        "from warnings import warn",
+    }
     for member_name, value in getmembers(mod, filter_mod_value):
         option_name = member_name.upper()
         if not option_name or option_name.startswith("_"):
-            continue
-        if getattr(type(value), "__module__", "") in {"__future__", "typing"}:
             continue
         annotation = (
             _format_annotation(hints[member_name], imports)
@@ -156,4 +157,22 @@ def generate_config(
     if fields:
         lines.append("")
         lines.extend(f"    {field_name}: {fields[field_name]}" for field_name in sorted(fields))
+    lines.extend(
+        [
+            "",
+            "    def __init__(self, *mods: Any, **options: Any) -> None:",
+            "        super().__init__(*mods, **options)",
+            "        actual = {name for name, _ in self}",
+            '        declared = set(getattr(type(self), "__annotations__", {}))',
+            "        missing = sorted(declared - actual)",
+            "        extra = sorted(actual - declared)",
+            "        if missing or extra:",
+            "            warn(",
+            '                f"{type(self).__name__} options mismatch: "',
+            '                f"missing={missing}, extra={extra}",',
+            "                UserWarning,",
+            "                stacklevel=2,",
+            "            )",
+        ],
+    )
     return "\n".join(lines) + "\n"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import warnings
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Literal, get_type_hints
@@ -78,6 +79,30 @@ def test_generate_config_formats_annotations(
         assert hints["PATH"] is Path
         assert hints["CHOICE"] == Literal["a", "b"]
         assert hints["UNTYPED"] is Any
+    finally:
+        sys.modules.pop(module.__name__, None)
+
+
+def test_generated_config_warns_on_key_mismatch(
+    module_factory: ModuleFactory,
+) -> None:
+    source_name = module_factory("A = 1\nB = 2\n")
+    actual_name = module_factory("A = 1\n")
+    source = generate_config(source_name)
+    module = _exec_source(source)
+    try:
+        typed_config = module.TypedConfig
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            assert typed_config(source_name).A == 1
+
+        with pytest.warns(
+            UserWarning,
+            match=r"missing=\['B'\], extra=\['EXTRA'\]",
+        ):
+            cfg = typed_config(actual_name, EXTRA=3)
+        assert cfg.A == 1
+        assert cfg.EXTRA == 3
     finally:
         sys.modules.pop(module.__name__, None)
 

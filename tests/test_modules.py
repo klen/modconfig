@@ -100,6 +100,8 @@ def test_module_filtering_and_private_options(
 ) -> None:
     name = module_factory(
         """
+        from __future__ import annotations
+        from typing import Any
         import os
 
         VALUE = 1
@@ -123,6 +125,8 @@ def test_module_filtering_and_private_options(
     assert cfg.get("EXCLUDED") is None
     assert cfg.get("OS") is None
     assert cfg.get("BUILTIN_ALIAS") is None
+    assert cfg.get("ANY") is None
+    assert cfg.get("ANNOTATIONS") is None
 
 
 def test_module_annotations_convert_values(

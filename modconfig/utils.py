@@ -17,7 +17,9 @@ _ENV_COMMENT_RE = re.compile(r"\s+#.*$")
 
 
 def filter_mod_value(value: Any) -> bool:
-    return not (isbuiltin(value) or isclass(value) or ismodule(value))
+    if isbuiltin(value) or isclass(value) or ismodule(value):
+        return False
+    return getattr(type(value), "__module__", None) not in {"__future__", "typing"}
 
 
 def resolve_module(*mods: str | ModuleType) -> ModuleType | None:
@@ -57,7 +59,7 @@ def read_envfile(path: str | os.PathLike[str]) -> dict[str, str]:
                 value = quoted["value"] if quoted else _ENV_COMMENT_RE.sub("", value)
                 options[match["name"]] = value
     except OSError:
-        logger.debug("Ignore invalid environment file given: %s", path)
+        logger.warning("Ignore invalid environment file given: %s", path)
     return options
 
 

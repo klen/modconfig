@@ -174,8 +174,9 @@ cfg.DATABASE  # typed by the IDE
 ```
 
 The generator uses annotations from the module and infers types from values
-when annotations are missing. Pass `name="Settings"` to generate a different
-class name.
+when annotations are missing. The generated class warns when the options loaded
+at runtime differ from the generated fields. Pass `name="Settings"` to generate
+a different class name.
 
 See [tests](https://github.com/klen/modconfig/tree/develop/tests) for
 more examples.
