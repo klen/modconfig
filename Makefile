@@ -36,7 +36,7 @@ clean:
 
 .PHONY: test
 test:
-	@uv run pytest tests.py
+	@uv run pytest tests
 
 
 .PHONY: mypy

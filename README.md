@@ -107,22 +107,64 @@ assert cfg.DATABASE
 
 ### Custom environment variables
 
-Any option may be overridden with an ENV variable. Values are parsed as JSON
-when possible, so dicts and lists work; anything else stays a string.
+Any option may be overridden with an ENV variable via `update_from_env()`.
+Values are parsed as JSON when possible, so dicts and lists work; anything else
+stays a string.
 
 ENV variables for options that do not exist in the config are ignored.
 
-To pick up overrides only for your app, give them a prefix:
+```python
+cfg = Config("myapp.config.production")
+cfg.update_from_env()
+```
+
+To pick up overrides only for your app, pass a prefix:
 
 ```python
-cfg = Config("myapp.config.production", config_config={"env_prefix": "APP_"})
+cfg.update_from_env(prefix="APP_")
 # APP_DATABASE overrides DATABASE, DEMOENV is ignored
 ```
 
-The meta options of the config itself (`env_prefix`, `update_from_env`) are
-passed through `config_config`.
+### Environment files
 
-See [tests.py](https://github.com/klen/modconfig/blob/develop/tests.py) for
+Options can also be overridden from `.env` files. Multiple files are applied
+in order, so later files override earlier values; missing files are skipped:
+
+```python
+cfg.update_from_envfile(".env.local", ".env")
+```
+
+A prefix works the same way as for `update_from_env`:
+
+```python
+cfg.update_from_envfile(".env", prefix="APP_")
+```
+
+### Typed config
+
+Generate a typed `Config` subclass from the first importable module:
+
+```python
+from modconfig import generate_config
+
+source = generate_config("myapp.config.local", "myapp.config.production")
+```
+
+Save the generated source to a module and use its class as a drop-in
+replacement for `Config`:
+
+```python
+from settings import TypedConfig
+
+cfg = TypedConfig("myapp.config.local", "myapp.config.production")
+cfg.DATABASE  # typed by the IDE
+```
+
+The generator uses annotations from the module and infers types from values
+when annotations are missing. Pass `name="Settings"` to generate a different
+class name.
+
+See [tests](https://github.com/klen/modconfig/tree/develop/tests) for
 more examples.
 
 ## Limitations
