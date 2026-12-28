@@ -47,8 +47,9 @@ def test_iteration_and_strings() -> None:
     cfg = Config(FIRST=1, SECOND="two")
     assert list(cfg) == [("FIRST", 1), ("SECOND", "two")]
     assert dict(cfg) == {"FIRST": 1, "SECOND": "two"}
-    assert str(cfg) == "{'FIRST': 1, 'SECOND': 'two'}"
-    assert repr(cfg) == "<Config {'FIRST': 1, 'SECOND': 'two'}>"
+    assert len(cfg) == 2
+    assert str(cfg) == "{FIRST SECOND}"
+    assert repr(cfg) == "<Config {FIRST SECOND}>"
 
 
 def test_iteration_reflects_updates() -> None:

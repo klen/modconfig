@@ -35,7 +35,7 @@ class Config:
     Call ``update_from_env()`` to override options from the OS environment.
     """
 
-    __slots__ = "__annotations", "__storage"
+    __slots__ = "__converters", "__storage"
 
     def __init__(
         self,
@@ -50,14 +50,14 @@ class Config:
         :param options: Option overrides applied after the modules are loaded.
         """
         self.__storage: dict[str, object] = {}
-        self.__annotations: dict[str, Callable[[Any], Any]] = {}
+        self.__converters: dict[str, Callable[[Any], Any]] = {}
 
         self.update_from_module(*mods)
         self.update(**options)
 
     def __str__(self) -> str:
         """Show the loaded options."""
-        return str(self.__storage)
+        return f"{{{' '.join(k for k in self.__storage)}}}"
 
     def __repr__(self) -> str:
         """Show the loaded options."""
@@ -66,6 +66,10 @@ class Config:
     def __iter__(self) -> Iterator[tuple[str, object]]:
         """Iterate over ``(NAME, value)`` pairs."""
         return iter(self.__storage.items())
+
+    def __len__(self) -> int:
+        """Return the number of options."""
+        return len(self.__storage)
 
     def __getattr__(self, name: str) -> Any:
         """Look an option up as an attribute.
@@ -143,7 +147,7 @@ class Config:
                 continue
 
             if name in self.__storage:
-                converter = self.__annotations[name]
+                converter = self.__converters[name]
 
             else:
                 if not annotation:
@@ -154,7 +158,7 @@ class Config:
                     if annotation in types_supported
                     else identity
                 )
-                self.__annotations[name] = converter
+                self.__converters[name] = converter
 
             try:
                 value = processor(value)
