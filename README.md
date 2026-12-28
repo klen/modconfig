@@ -5,38 +5,14 @@
 [![Python](https://img.shields.io/pypi/pyversions/modconfig)](https://pypi.org/project/modconfig/)
 [![License](https://img.shields.io/pypi/l/modconfig)](https://opensource.org/licenses/MIT)
 
-Simple hierarchic configuration manager for apps.
+Hierarchical configuration using native Python modules.
 
 ## Motivation
 
-Applications (especially web services) often require certain configuration
-options to depend on the environment an application runs in (development,
-testing, production, etc.). For instance, a database address config option may
-default to a local database server during development, a mock database server
-during testing, and yet another database server during production. It may also
-need to be customizable via an environment variable. `modconfig` approaches
-scenarios like this, and allows you to specify default configuration options
-for various environments and optionally override them by custom environment
-variables.
+Python already provides everything needed to organize application configuration — modules, imports, inheritance through composition, and a rich type system.
+`modconfig` builds on these features, keeping configuration alongside your application code without introducing a separate configuration language or schema.
 
-`modconfig` uses Python modules to keep the configuration options. You are not
-locked by format (json, yaml, ini) restrictions and are able to use any Python
-statements/modules to tune your configuration as a pro. It keeps the
-flexibility and makes your configuration very declarative without any magic.
-
-## Requirements
-
-- Python >= 3.11
-
-## Installation
-
-```bash
-pip install modconfig
-```
-
-## Usage
-
-For example you have the structure in your app:
+A typical application defines shared defaults and environment-specific overrides:
 
 ```text
 |- myapp/
@@ -49,6 +25,43 @@ For example you have the structure in your app:
 |  |  |- tests.py
 |  | ...
 ```
+
+Environment modules can import the shared defaults and override only what
+changes:
+
+```python
+# myapp/config/defaults.py
+DEBUG = False
+DATABASE: dict[str, str] = {"host": "localhost"}
+
+# myapp/config/production.py
+from .defaults import *
+
+DATABASE["host"] = "db.example.com"
+```
+
+`modconfig` picks the first importable module from a list of candidates and
+turns its public attributes into config options. Because configuration modules
+are regular Python code, values can be paths, computed expressions, imports
+from shared modules, or objects — there is no separate config format or schema
+language to maintain.
+
+Options keep their Python types: type hints in the module (for example
+`LIMIT: int = 5`) or the type of the first value are used to convert later
+overrides, and invalid values are logged and ignored. Values can be overridden
+with keyword arguments, OS environment variables, or `.env` files.
+
+## Requirements
+
+- Python >= 3.11
+
+## Installation
+
+```bash
+pip install modconfig
+```
+
+## Usage
 
 See the [example](https://github.com/klen/modconfig/tree/develop/example) as a
 simple reference.
