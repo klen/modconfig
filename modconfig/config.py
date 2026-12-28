@@ -214,19 +214,16 @@ class Config:
         )
         return self.update_from_module(*mods, exist_only=exist_only)
 
-    def update_from_env(self, prefix: str | None = None) -> None:
+    def update_from_env(self, prefix: str | None = None, exist_only: bool = True) -> None:
         """Update the configuration from environment variables.
 
         Only options that are already set are updated. Values are parsed as
         JSON when possible and stay strings otherwise.
-
-        :param prefix: Variable name prefix; only matching variables are read,
-            and the prefix is stripped from the option names.
         """
         self.update_from_dict(
             os.environ,
-            exist_only=True,
             prefix=prefix,
+            exist_only=exist_only,
             processor=process_env_value,
         )
 
@@ -234,21 +231,18 @@ class Config:
         self,
         *paths: str | os.PathLike[str],
         prefix: str | None = None,
+        exist_only: bool = True,
     ) -> None:
         """Update the configuration from env files.
 
         Files are applied in order, so later files override earlier values.
         Missing or unreadable files are skipped. Only options that are already
         set are updated; values are parsed as JSON when possible.
-
-        :param paths: Paths to ``.env`` files.
-        :param prefix: Variable name prefix; only matching names are read, and
-            the prefix is stripped from the option names.
         """
         for path in paths:
             self.update_from_dict(
                 read_envfile(path),
-                exist_only=True,
                 prefix=prefix,
+                exist_only=exist_only,
                 processor=process_env_value,
             )
